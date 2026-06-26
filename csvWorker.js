@@ -1,6 +1,8 @@
 const INST_CODE_MAP = {
-  PRE:"SANBI",NBGPRET:"SANBI",SANBI:"SANBI",
-  NBG:"NBG",SAM:"SAM",GRA:"GRA",NH:"NH",BOL:"BOL",
+  PRE:"PRE",NBGPRET:"PRE",SANBI:"SANBI",
+  NBG:"NBG",SAM:"SAM",GRA:"GRA",NH:"NH",NU:"NU",UNP:"NU",BOL:"BOL",
+  PRU:"PRU",PUC:"PUC",BLFU:"BLFU",J:"J",JRAU:"JRAU",STEU:"STEU",
+  KEI:"KEI",UFH:"UFH",DBN:"DBN",PREM:"PREM",
   TM:"TM",TMSA:"TM",NMB:"NMB",NMSA:"NMSA",
   AMG:"AMG",AMGS:"AMG",BP:"BP","SAM-PK":"SAM",RC:"RC",
   PPRI:"PPRI",ARC:"ARC",SAMC:"SAM",SAIAB:"SAIAB",
@@ -57,17 +59,6 @@ function normaliseProvince(raw) {
 }
 
 
-const BIOME_KEYWORDS = {
-  "Fynbos":                    ["western cape","cape peninsula","cape town","stellenbosch","paarl","fynbos","cederberg","overberg","hermanus","worcester","swellendam"],
-  "Succulent Karoo":           ["namaqualand","richtersveld","succulent karoo","vanrhynsdorp","springbok","port nolloth"],
-  "Nama-Karoo":                ["nama karoo","beaufort west","victoria west","hanover","carnarvon","loxton","richmond","fraserburg","upper karoo"],
-  "Bushveld/Savanna":          ["limpopo","mpumalanga","north west","bushveld","kruger","waterberg","savanna","polokwane","mokopane","musina","tzaneen","hoedspruit"],
-  "Grassland":                 ["gauteng","free state","kwazulu","drakensberg","highveld","grassland","johannesburg","pretoria","bloemfontein","bethlehem"],
-  "Albany Thicket":            ["albany","grahamstown","makhanda","uitenhage","addo","thicket","sundays river","kirkwood"],
-  "Indian Ocean Coastal Belt": ["durban","indian ocean coastal","kwazulu-natal coast","eshowe","margate","umhlanga","ballito"],
-  "Forests":                   ["knysna","george","tsitsikamma","garden route","afromontane","forest","wilderness","plettenberg"],
-  "Coastal/Marine":            ["coast","sea","ocean","marine","bay","harbour","beach","atlantic","cape agulhas"],
-};
 
 function normaliseKingdom(k) {
   if (!k) return "Other";
@@ -86,12 +77,6 @@ function normaliseInstitution(code) {
   return INST_CODE_MAP[up] || up;
 }
 
-function classifyBiome(loc, prov) {
-  const text = ((loc||"")+" "+(prov||"")).toLowerCase();
-  for (const [biome,kws] of Object.entries(BIOME_KEYWORDS))
-    if (kws.some(k=>text.includes(k))) return biome;
-  return "Other / Unknown";
-}
 
 function buildIndex(headers) {
   const idx = name => headers.findIndex(h=>h.toLowerCase()===name.toLowerCase());
@@ -141,7 +126,6 @@ function parseRow(cols, ix) {
     hasImage:     hasImg, imageCount:hasImg?1:0,
     issues, gbifKey:get(ix.gbifID),
     status:       hasImg?"digitized":issues.length?"needs_review":"pending",
-    biome:        classifyBiome(get(ix.locality)||get(ix.county)||"", province),
     kingdom:      normaliseKingdom(get(ix.kingdom)),
     typeStatus, basisOfRecord:get(ix.basisOfRecord)||"UNKNOWN",
     hasCoords:    !!(lat&&lon), identifiedBy:get(ix.identifiedBy)||"—",
