@@ -3,9 +3,10 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  publicDir: "media",
   server: {
     port: 3000,
-    strictPort: true, // fail instead of auto-incrementing to 3001
+    strictPort: true,
     host: true
   },
 });
