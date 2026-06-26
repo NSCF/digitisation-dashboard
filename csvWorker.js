@@ -57,17 +57,6 @@ function normaliseProvince(raw) {
 }
 
 
-const BIOME_KEYWORDS = {
-  "Fynbos":                    ["western cape","cape peninsula","cape town","stellenbosch","paarl","fynbos","cederberg","overberg","hermanus","worcester","swellendam"],
-  "Succulent Karoo":           ["namaqualand","richtersveld","succulent karoo","vanrhynsdorp","springbok","port nolloth"],
-  "Nama-Karoo":                ["nama karoo","beaufort west","victoria west","hanover","carnarvon","loxton","richmond","fraserburg","upper karoo"],
-  "Bushveld/Savanna":          ["limpopo","mpumalanga","north west","bushveld","kruger","waterberg","savanna","polokwane","mokopane","musina","tzaneen","hoedspruit"],
-  "Grassland":                 ["gauteng","free state","kwazulu","drakensberg","highveld","grassland","johannesburg","pretoria","bloemfontein","bethlehem"],
-  "Albany Thicket":            ["albany","grahamstown","makhanda","uitenhage","addo","thicket","sundays river","kirkwood"],
-  "Indian Ocean Coastal Belt": ["durban","indian ocean coastal","kwazulu-natal coast","eshowe","margate","umhlanga","ballito"],
-  "Forests":                   ["knysna","george","tsitsikamma","garden route","afromontane","forest","wilderness","plettenberg"],
-  "Coastal/Marine":            ["coast","sea","ocean","marine","bay","harbour","beach","atlantic","cape agulhas"],
-};
 
 function normaliseKingdom(k) {
   if (!k) return "Other";
@@ -86,13 +75,6 @@ function normaliseInstitution(code) {
   return INST_CODE_MAP[up] || up;
 }
 
-function classifyBiome(loc, prov) {
-  const text = ((loc||"")+" "+(prov||"")).toLowerCase();
-  for (const [biome,kws] of Object.entries(BIOME_KEYWORDS))
-    if (kws.some(k=>text.includes(k))) return biome;
-  return "Other / Unknown";
-}
-
 function buildIndex(headers) {
   const idx = name => headers.findIndex(h=>h.toLowerCase()===name.toLowerCase());
   return {
@@ -103,26 +85,24 @@ function buildIndex(headers) {
     modified:idx("modified"), dateIdentified:idx("dateIdentified"),
     locality:idx("locality"), county:idx("county"), country:idx("country"),
     countryCode:idx("countryCode"), media:idx("mediaType"), mediaType2:idx("media"),
-    hasMedia:idx("hasMedia"), issues:idx("issue"),
-    kingdom:idx("kingdom"), typeStatus:idx("typeStatus"), basisOfRecord:idx("basisOfRecord"),
-    lat:idx("decimalLatitude"), lon:idx("decimalLongitude"), identifiedBy:idx("identifiedBy"),
-    ownerInst:idx("ownerInstitutionCode"), taxonClass:idx("class"),
-  };
-}
-
-function parseRow(cols, ix) {
+    associatedMedia:idx("associatedMedia")||idx("associatedmedia"),
+    mediaUrl:idx("imageURL")||idx("mediaURL")||idx("associatedMediaURL")||idx("imageurl")||idx("mediaurl")||idx("associatedmediaurl"),
   const get = i => (i>=0&&i<cols.length ? cols[i].replace(/^"|"$/g,"").trim() : "");
   const mediaType   = get(ix.media)||get(ix.mediaType2);
   const hasMediaVal = get(ix.hasMedia).toLowerCase();
   const hasImg = mediaType.toLowerCase().includes("stillimage")
               || mediaType.toLowerCase().includes("image")
               || hasMediaVal==="true" || hasMediaVal==="1" || hasMediaVal==="yes";
+  const mediaUrlRaw = get(ix.mediaUrl) || get(ix.associatedMedia);
+  const imageUrls = mediaUrlRaw ? mediaUrlRaw.split(/[;|]+/).map(s=>s.trim()).filter(Boolean) : [];
+  const imageUrl = imageUrls.find(u => /^https?:\/\//i.test(u)) || imageUrls[0] || null;
   const issueStr = get(ix.issues);
   const issues   = issueStr ? issueStr.split(";").map(s=>s.trim()).filter(Boolean) : [];
   const province = get(ix.province);
   const lat=get(ix.lat), lon=get(ix.lon);
   const rawType  = get(ix.typeStatus);
   const typeStatus = (!rawType||rawType.toUpperCase()==="NOTATYPE"||rawType.toUpperCase()==="NA") ? null : rawType;
+  const imageCount = imageUrl ? 1 : (hasImg ? 1 : 0);
   return {
     catNum:       get(ix.catNum)||get(ix.occID)||get(ix.gbifID)||"—",
     taxon:        get(ix.sciName)||get(ix.species)||get(ix.genus)||"Unknown",
@@ -138,10 +118,8 @@ function parseRow(cols, ix) {
     institution:  normaliseInstitution(get(ix.instCode)||get(ix.collCode)),
     ownerInst:    normaliseInstitution(get(ix.ownerInst)||get(ix.instCode)||get(ix.collCode)),
     collectionCode: get(ix.collCode)||"—",
-    hasImage:     hasImg, imageCount:hasImg?1:0,
-    issues, gbifKey:get(ix.gbifID),
-    status:       hasImg?"digitized":issues.length?"needs_review":"pending",
-    biome:        classifyBiome(get(ix.locality)||get(ix.county)||"", province),
+    hasImage:     imageCount>0, imageCount:imageCount, imageUrl, issues, gbifKey:get(ix.gbifID),
+    status:       imageCount>0?"digitized":issues.length?"needs_review":"pending",
     kingdom:      normaliseKingdom(get(ix.kingdom)),
     typeStatus, basisOfRecord:get(ix.basisOfRecord)||"UNKNOWN",
     hasCoords:    !!(lat&&lon), identifiedBy:get(ix.identifiedBy)||"—",
