@@ -2,3 +2,7 @@ node_modules/
 dist/
 .env
 .DS_Store
+proxy.log
+proxy.err.log
+vite.log
+vite.err.log

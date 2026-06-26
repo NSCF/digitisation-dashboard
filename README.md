@@ -11,7 +11,7 @@ This is the start of a prototype portal that will connect the VM, VL, as well as
 - Load and parse large GBIF CSV exports (streamed, no browser freeze)
 - Live GBIF API scan across 16 SADC countries
 - Digitisation tracker linked to a Google Sheet (collection bundle status)
-- Province map, biome coverage, temporal trends, and priority scoring
+- Province map, temporal trends, and priority scoring
 - IndexedDB caching — data persists across page refreshes
 
 ---
